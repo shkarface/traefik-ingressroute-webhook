@@ -22,9 +22,9 @@ IMAGE=ghcr.io/shkarface/traefik-ingressroute-webhook:e2e
 NS=traefik-ingressroute-webhook
 SVC=traefik-ingressroute-webhook
 CHART=$ROOT/charts/traefik-ingressroute-webhook
-CERT_MANAGER_VERSION=v1.21.3
+CERT_MANAGER_VERSION=v1.22.0
 TRAEFIK_CRDS_VERSION=1.18.0
-OPENSSL_IMAGE=alpine/openssl:3.5.9
+OPENSSL_IMAGE=alpine/openssl:3.5.10
 
 case $MODE in
   cert-manager | existing-secret | all) ;;
@@ -156,9 +156,9 @@ served_cert() {
   kubectl -n "$NS" delete pod "$pod" --wait=false >/dev/null
 }
 
-negotiates_http11_only() { served_cert | grep -q 'ALPN protocol: http/1.1'; }
+negotiates_http11_only() { [[ $(served_cert) == *'ALPN protocol: http/1.1'* ]]; }
 
-serves_serial() { served_cert | openssl x509 -noout -serial | grep -qx "$1"; }
+serves_serial() { [[ $(served_cert | openssl x509 -noout -serial) == "$1" ]]; }
 
 # --- test suites --------------------------------------------------------------
 
