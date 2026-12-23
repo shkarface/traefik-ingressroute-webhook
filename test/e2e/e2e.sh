@@ -141,12 +141,14 @@ EOF
 
 # served_cert prints the TLS handshake with the webhook Service, offering both
 # h2 and http/1.1 via ALPN. The pod runs to completion before its logs are read;
-# attaching with `kubectl run -i` races a short-lived s_client.
+# attaching with `kubectl run -i` races a short-lived s_client. s_client's stderr
+# is dropped because pod logs merge it with stdout, and a line landing inside the
+# PEM block makes the certificate unreadable.
 served_cert() {
   local pod phase
   pod="tlscheck-$RANDOM"
-  kubectl -n "$NS" run "$pod" --restart=Never --image="$OPENSSL_IMAGE" -- \
-    s_client -connect "$SVC.$NS.svc:443" -servername "$SVC.$NS.svc" -alpn h2,http/1.1 >/dev/null
+  kubectl -n "$NS" run "$pod" --restart=Never --image="$OPENSSL_IMAGE" --command -- \
+    sh -c "openssl s_client -connect $SVC.$NS.svc:443 -servername $SVC.$NS.svc -alpn h2,http/1.1 2>/dev/null" >/dev/null
   for _ in $(seq 1 60); do
     phase=$(kubectl -n "$NS" get pod "$pod" -o jsonpath='{.status.phase}')
     [[ $phase == Succeeded || $phase == Failed ]] && break
